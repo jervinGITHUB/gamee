@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Lucky 9</title>
+<script src="https://cdn.socket.io/4.5.4/socket.io.min.js"></script>
+
+<style>
+body{background:#0b3d0b;color:white;font-family:Arial;text-align:center;margin:0}
+.container{max-width:900px;margin:auto;padding:20px}
+.cards img{width:80px;margin:5px;transition:transform 0.5s}
+.cards img.flip{transform:rotateY(180deg)}
+button{padding:10px 20px;margin:10px;border:none;border-radius:8px;background:gold}
+input{padding:10px;width:70%}
+
+@media(max-width:600px){
+.cards img{width:60px}
+}
+</style>
+</head>
+
+<body>
+<div class="container">
+<h1>🎰 Lucky 9</h1>
+
+<input id="room" placeholder="Room"><br>
+<button onclick="join()">Join</button>
+
+<h2 id="status"></h2>
+
+<h3>Your Cards</h3>
+<div id="myCards" class="cards"></div>
+
+<h3>Opponent</h3>
+<div id="enemyCards" class="cards"></div>
+
+<button onclick="play()">Start</button>
+<button onclick="hit()">Hit</button>
+<button onclick="fight()">Fight</button>
+
+<h2 id="winner"></h2>
+</div>
+
+<script>
+var socket=io();
+var room="";
+
+function join(){
+room=document.getElementById("room").value
+socket.emit("join",{room})
+}
+
+socket.on("waiting",()=>status.innerHTML="Waiting...")
+socket.on("start",()=>status.innerHTML="Start!")
+
+function play(){socket.emit("play",{room})}
+function hit(){socket.emit("hit",{room})}
+function fight(){socket.emit("fight",{room})}
+
+function img(c){return "https://deckofcardsapi.com/static/img/"+c+".png"}
+
+socket.on("your_cards",(cards)=>{
+let html=""
+cards.forEach(c=>{
+html+="<img class='flip' src='"+img(c.code)+"'>"
+})
+myCards.innerHTML=html
+})
+
+socket.on("hide_cards",()=>{
+enemyCards.innerHTML="🂠 🂠"
+})
+
+socket.on("reveal",(data)=>{
+let players=Object.keys(data.hands)
+let enemy=data.hands[players[1]]
+
+let html=""
+enemy.forEach(c=>{
+html+="<img class='flip' src='"+img(c.code)+"'>"
+})
+enemyCards.innerHTML=html
+
+winner.innerHTML=data.winner
+})
+</script>
+</body>
+</html>
